@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>نقوطي</title>
+<meta name="claude:search" content="Interactive Arabic prototype of a wedding and occasion gift-money ledger (نقوط). A person types a sentence in Jordanian dialect, reviews the extracted fields, saves it, and sees who they owe before the next occasion. It also has a fast wedding-night list with a running total and a calculator for how much to give. Red embroidered header, white notebook page, blue ink. Also: gift ledger, debt notebook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1315);--ink:light-dark(#23181b,#f6ecee);--dim:light-dark(#6b5a5e,#bba8ad);--line:light-dark(#ecd9dc,#43302f);--red:light-dark(#9e1b32,#7d1427);--owe:light-dark(#a8172f,#ff8fa0);--blue:light-dark(#17508a,#8fc1f5);--soft:light-dark(#fbeef0,#2b1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:20px;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;padding:8px 16px;font-weight:600;cursor:pointer;background:var(--soft)}
+button.go{background:var(--red);color:#fff}button.txt{background:none;color:var(--owe);padding-inline:8px}
+input,select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--dim);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.owe{color:var(--owe)}.due{color:var(--blue)}.dim{color:var(--dim);font-size:14px}
+.wrap{max-width:1000px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding-top:18px}
+header h1{font:700 44px/1.25 "Aref Ruqaa",serif}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top p{font-size:14px;text-align:left}
+#say{display:block;margin-top:10px;background:#fff;color:#23181b;border:0;min-height:84px;resize:vertical}
+#say::placeholder{color:#75636a}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-block:10px 16px}
+.acts button{background:#fff;color:#8a1429}.acts button.alt{background:none;color:#fff;border:1px solid #fff}
+.stitch{display:block;width:100%;height:30px;background:light-dark(#fff,#1b1315)}
+</style>
+<header><div class="wrap">
+<div class="top"><h1>نقوطي</h1><p>نموذج تجريبي<br>بأسماء وهمية</p></div>
+<label for="say">مين نقّطك، أو مين نقّطت؟ اكتبها زي ما بتحكيها</label>
+<textarea id="say" placeholder="أبو سامي الخطيب نقّط 50 بعرس محمد السنة الماضية"></textarea>
+<div class="acts"><button id="read">رتّبها</button><button class="alt" id="try">جرّب مثال</button><button class="alt" id="manual">تعبئة يدوية</button></div>
+</div>
+<svg class="stitch" aria-hidden="true"><defs><pattern id="st" width="60" height="30" patternUnits="userSpaceOnUse"><g fill="var(--red)"><path d="M0 0h60v5H0zM27 5h6v5h-6zM22 10h16v5H22zM17 15h26v4H17zM22 19h16v4H22zM27 23h6v5h-6zM0 5h8v5H0zM0 10h4v5H0zM52 5h8v5h-8zM56 10h4v5h-4z"/></g><path d="M27 12h6v8h-6z" fill="var(--bg)"/></pattern></defs><rect width="100%" height="30" fill="url(#st)"/></svg>
+</header>
+<style>
+main{display:grid;gap:30px;padding-block:18px 40px}
+@media(min-width:820px){main{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
+#nightCard{grid-column:1/-1;background:light-dark(#17508a,#123c67);color:#fff;border-radius:12px;padding:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+#nightCard button{background:#fff;color:#123c67}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 2px;font-weight:400}
+.row b{font-size:17px}.row .amt{font-weight:700;font-size:18px;text-align:end;white-space:nowrap}
+#events .row{background:var(--soft);border:0;border-radius:10px;padding:14px;margin-bottom:8px}
+.sums{display:flex;flex-wrap:wrap;gap:4px 28px;margin-block:12px 4px}.sums strong{font-size:26px;line-height:1.3;display:block}
+.none{padding:18px 0;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding-block:14px 30px}
+</style>
+<main class="wrap">
+<section id="nightCard"><div><h2>ليلة المناسبة</h2><p id="nsum"></p></div><button id="openNight">افتح القائمة</button></section>
+<section><div class="head"><h2>مناسبات جاية</h2><button id="addEv">أضف مناسبة</button></div><div id="events"></div></section>
+<section><div class="head"><h2>الدفتر</h2></div>
+<label for="q" class="dim">دوّر على اسم</label><input id="q" type="search" autocomplete="off">
+<div class="sums" id="sums"></div><div id="people"></div></section>
+</main>
+<footer class="wrap"><p class="dim">النموذج بيحفظ على هذا الجهاز بس، وبيفهم الجمل بقواعد بسيطة بدون ذكاء اصطناعي. لا تدخل أسماء أو مبالغ حقيقية.</p>
+<button class="txt" id="reset">رجّع البيانات التجريبية</button><button class="txt" id="wipe">امسح الكل</button></footer>
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(520px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:16px 16px 0 0;border-top:6px solid var(--red)}
+@media(min-width:600px){dialog{margin:auto;border-radius:12px}}
+dialog::backdrop{background:#12080acc}
+.in{padding:18px 16px 24px;display:grid;gap:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.miss input,.miss select{border:2px solid var(--owe)}
+.miss label::after{content:" (ناقص)";color:var(--owe)}
+.big{font-size:32px;font-weight:700;line-height:1.3}
+#toast{position:fixed;inset:auto 16px 16px;max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#toast[hidden]{display:none}#toast button{background:none;color:inherit;text-decoration:underline}
+</style>
+<dialog id="form" aria-labelledby="ft"><form class="in" id="ef">
+<div><h2 id="ft">راجِع وأكّد</h2><p class="dim" id="fs"></p></div>
+<div><label for="fname">الاسم</label><input id="fname" list="names" autocomplete="off"><datalist id="names"></datalist><button type="button" class="txt" id="hint" hidden></button></div>
+<div id="dirBox"><label for="fdir">الاتجاه</label><select id="fdir"><option value="">اختار</option><option value="in">نقّطني (استلمت)</option><option value="out">نقّطته (دفعت)</option></select></div>
+<div class="two" id="amtBox"><div><label for="fkind">النوع</label><select id="fkind"><option>نقدي</option><option>ذهب</option><option>هدية</option></select></div><div><label for="famt" id="la">المبلغ بالدينار</label><input id="famt" inputmode="decimal" autocomplete="off"></div></div>
+<div class="two"><div><label for="focc">المناسبة</label><select id="focc"></select></div><div id="yBox"><label for="fyear">السنة</label><input id="fyear" inputmode="numeric" autocomplete="off"></div><div id="dBox"><label for="fdate">التاريخ</label><input id="fdate" type="date"></div></div>
+<div><label for="ffor">لمين أو ملاحظة (اختياري)</label><input id="ffor" autocomplete="off"></div>
+<p class="owe" id="err" role="alert"></p>
+<div class="two"><button class="go">احفظ</button><button type="button" data-close>إلغاء</button></div>
+</form></dialog>
+<style>
+#night{height:92dvh}#night .in{gap:12px}
+#night .sums{margin:0}.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.calc{background:var(--soft);border-radius:10px;padding:14px}
+</style>
+<dialog id="night" aria-labelledby="nt"><div class="in">
+<div class="head"><h2 id="nt">ليلة المناسبة</h2><button data-close>إغلاق</button></div>
+<div class="two"><div><label for="nocc">المناسبة</label><select id="nocc"></select></div><div><label for="nfor">لمين</label><input id="nfor" autocomplete="off"></div></div>
+<div class="sums"><div><strong class="due" id="ntotal"></strong>دينار لهسا</div><div><strong id="ncount"></strong>اسم</div></div>
+<form id="nf"><label for="nline">الاسم والمبلغ، وبعدها Enter</label><div class="add"><input id="nline" autocomplete="off" enterkeyhint="done" placeholder="أبو خالد العمري 40"><button class="go">ضيف</button></div><p class="owe" id="nerr" role="alert"></p></form>
+<div id="nrows"></div>
+<div class="two"><button class="go" id="nsave">انقلهم للدفتر</button><button id="ncopy">انسخ الكشف</button></div>
+</div></dialog>
+<dialog id="person" aria-labelledby="pn"><div class="in" id="pb"></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>تراجع</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='nuqooti-proto-1',Y=new Date().getFullYear();
+const OCC=['عرس','خطوبة','مولود','نجاح توجيهي','تخرج','بيت جديد','غيره'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s).replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.');
+const num=n=>Number(n).toLocaleString('en',{maximumFractionDigits:3});
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const days=s=>{const[a,b,c]=s.split('-').map(Number),t=new Date();return Math.round((Date.UTC(a,b-1,c)-Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
+const when=n=>n===0?'اليوم':n===1?'بكرا':n===2?'بعد يومين':n<=10?`بعد ${n} أيام`:`بعد ${n} يوم`;
+const uid=()=>Math.random().toString(36).slice(2);
+
+/* Rule-based reader. The real build replaces this with an AI call. */
+const N={خمسه:5,عشره:10,خمسطعش:15,عشرين:20,ثلاثين:30,تلاتين:30,اربعين:40,خمسين:50,ستين:60,سبعين:70,ثمانين:80,تمانين:80,تسعين:90,ميه:100,مئه:100,مايه:100,ميتين:200,مئتين:200};
+const O={عرس:'عرس',زفاف:'عرس',زواج:'عرس',خطوبه:'خطوبة',خطبه:'خطوبة',مولود:'مولود',ولاده:'مولود',بيبي:'مولود',نجاح:'نجاح توجيهي',توجيهي:'نجاح توجيهي',تخرج:'تخرج',تخريج:'تخرج',نزاله:'بيت جديد'};
+const occOf=(t,x)=>{const b=t.replace(/^(بال|ب|ال)/,'');return O[t]||O[b]||O[b.replace(/(ها|ي|ه)$/,'')]||(t==='بفرح'?'عرس':'')||(b==='بيت'&&/^(ال)?جديد/.test(x||'')?'بيت جديد':'')};
+const IN=/^(نقط|نقطني|نقطوني|نقطتني|اعطاني|عطاني|اعطتني|عطتني|جابلي|جابتلي|جاب|جابت|دفعلي|دفعتلي|دفع)$/,OUT=/^(نقطت|نقطته|نقطتو|نقطتها|دفعت|دفعتله|دفعتلها|اعطيت|عطيت|رديت|رديتله)$/,BOTH=/^نقطنا$/;
+const STOP=/^(السنه|سنه|العام|الماضيه|الماضي|مبارح|امبارح|اليوم|دينار|دنانير|ليره|ليرات|ذهب|هديه|يوم|لما|في|على|ع|و|قبل)$/;
+function parse(raw){
+ const T=digits(raw).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[،,؛:!؟?"()]/g,' ').replace(/\.(?!\d)/g,' ').split(/\s+/).filter(Boolean),t=T.map(norm);
+ const r={name:'',dir:'',amt:'',kind:'نقدي',occ:'',year:'',for:''};
+ const nv=(w,p)=>/^\d+(\.\d+)?$/.test(w)?+w:N[w]??(p&&w[0]==='و'?N[w.slice(1)]:undefined);
+ const isYear=(w,i)=>/^(19|20)\d\d$/.test(w)&&(/^(سنه|عام|السنه)$/.test(t[i-1]||'')||+w>=1950&&+w<=Y);
+ const used=new Set();
+ t.forEach((w,i)=>{
+  if(isYear(w,i)){r.year=w;used.add(i);return}
+  const v=nv(w,used.has(i-1)&&r.amt!=='');
+  if(v!==undefined){if(r.amt==='')r.amt=v;else if(used.has(i-1)&&w[0]==='و')r.amt+=v;used.add(i)}
+ });
+ const s=t.join(' ');
+ if(!r.year){if(/(السنه|العام) (الماضي|اللي فات|الفايت)/.test(s))r.year=String(Y-1);else if(/(السنه هاي|هالسنه|مبارح|اليوم)/.test(s)&&!/اول مبارح/.test(s))r.year=String(Y)}
+ if(/ذهب/.test(s))r.kind='ذهب';else if(/هديه/.test(s))r.kind='هدية';
+ const oi=t.findIndex((w,i)=>occOf(w,t[i+1]));
+ const stop=i=>i>=t.length||used.has(i)||STOP.test(t[i])||!!occOf(t[i],t[i+1]);
+ if(oi>=0){r.occ=occOf(t[oi],t[oi+1]);let j=oi+1;if(r.occ==='بيت جديد'&&/جديد/.test(t[j]||''))j++;const f=[];while(!stop(j)&&f.length<4&&!IN.test(t[j])&&!OUT.test(t[j]))f.push(T[j++]);r.for=f.join(' ')||(/رسي$/.test(t[oi])?'عندي':/رسه$/.test(t[oi])?'عنده':'')}
+ const vi=t.findIndex(w=>IN.test(w)||OUT.test(w)||BOTH.test(w));
+ if(vi>=0){
+  let a=0;const me=t[0]==='انا'||t[0]==='احنا';if(me)a=1;
+  const bef=[];for(let i=a;i<vi&&!stop(i);i++)bef.push(T[i]);
+  const v=t[vi];
+  if(bef.length){r.name=bef.join(' ');r.dir=/^رديت/.test(v)||me?'out':'in'}
+  else{const f=[];let j=vi+1;while(!stop(j)&&f.length<5)f.push(T[j++]);
+   if(f[0]&&/^ل(ابو|ام)$/.test(norm(f[0])))f[0]=f[0].slice(1);
+   r.name=f.join(' ');r.dir=BOTH.test(v)?'':OUT.test(v)?'out':'in'}
+ }else{const f=[];let j=0;while(!stop(j)&&f.length<5)f.push(T[j++]);r.name=f.join(' ')}
+ return r}
+
+const seed=()=>{const e=(name,dir,amt,occ,f,y,kind='نقدي')=>({id:uid(),name,dir,amt,occ,for:f,year:String(y),kind});return{entries:[
+ e('أبو خالد العمري','in',40,'عرس','عندي',2021),e('أبو سامي الخطيب','in',50,'عرس','عندي',2021),e('أبو سامي الخطيب','out',20,'مولود','حفيده',2024),
+ e('أم ليث الزعبي','in',25,'مولود','بنتي',2023),e('أم ليث الزعبي','out',25,'نجاح توجيهي','ليث',2025),
+ e('رامي حداد','out',30,'عرس','عنده',2024),e('خالتي سميرة','in','ليرة رشادي','عرس','عندي',2021,'ذهب'),e('خالتي سميرة','in',20,'بيت جديد','',2025)],
+ events:[{id:uid(),name:'أبو خالد العمري',occ:'عرس',for:'ابنه خالد',date:plus(5)},{id:uid(),name:'خالتي سميرة',occ:'تخرج',for:'بنتها',date:plus(13)}],night:{occ:'عرس',for:'أخوي أحمد',rows:[{id:uid(),name:'أبو علي النسور',amt:20,kind:'نقدي'},{id:uid(),name:'أم ليث الزعبي',amt:30,kind:'نقدي'},{id:uid(),name:'رامي حداد',amt:30,kind:'نقدي'}]}}};
+const fresh=()=>({occ:'عرس',for:'',rows:[]});
+let db;try{db=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!db||!Array.isArray(db.entries)||!Array.isArray(db.events))db=seed();
+if(!db.night||!Array.isArray(db.night.rows))db.night=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch{}draw()};
+const same=(a,b)=>norm(a)===norm(b);
+const people=()=>{const m=new Map();for(const x of[...db.entries,...db.events])if(!m.has(norm(x.name)))m.set(norm(x.name),x.name);return[...m.values()]};
+const bal=n=>Math.round(db.entries.filter(e=>same(e.name,n)&&e.kind==='نقدي').reduce((s,e)=>s+(e.dir==='in'?+e.amt:-e.amt),0)*1000)/1000;
+const extra=n=>db.entries.some(e=>same(e.name,n)&&e.kind!=='نقدي');
+const lab=b=>b>0?`<span class="owe">عليك ${num(b)}</span>`:b<0?`<span class="due">إلك ${num(-b)}</span>`:'<span class="dim">خالصين</span>';
+function draw(){
+ drawNight();
+ const ev=db.events.filter(e=>days(e.date)>=0).sort((a,b)=>a.date<b.date?-1:1);
+ $('events').innerHTML=ev.map(e=>`<button class="row" data-p="${esc(e.name)}"><b>${esc(e.occ)} ${esc(e.for)}</b><span class="amt">${lab(bal(e.name))}</span><span class="dim">${esc(e.name)}، ${when(days(e.date))}</span></button>`).join('')||'<p class="none">ما في مناسبات جاية. أضف وحدة وبتشوف شو عليك لصاحبها.</p>';
+ const all=people(),q=norm($('q').value),bs=all.map(bal),sum=f=>bs.filter(f).reduce((a,b)=>a+Math.abs(b),0);
+ $('sums').innerHTML=`<div><strong class="owe">${num(sum(b=>b>0))}</strong>دينار عليك</div><div><strong class="due">${num(sum(b=>b<0))}</strong>دينار إلك</div>`;
+ const l=all.filter(n=>norm(n).includes(q)).sort((a,b)=>bal(b)-bal(a));
+ $('people').innerHTML=l.map(n=>`<button class="row" data-p="${esc(n)}"><b>${esc(n)}</b><span class="amt">${lab(bal(n))}</span>${extra(n)?'<span class="dim">وفيه ذهب أو هدايا مسجّلة</span>':''}</button>`).join('')||`<p class="none">${all.length?'ما لقينا هالاسم.':'الدفتر فاضي. اكتب أول واجب فوق.'}</p>`;
+ $('names').innerHTML=all.map(n=>`<option value="${esc(n)}">`).join('');
+}
+const cash=()=>db.night.rows.filter(x=>x.kind==='نقدي');
+const total=()=>cash().reduce((a,x)=>a+x.amt,0);
+function drawNight(){
+ const n=db.night,k=people();
+ $('nsum').textContent=n.rows.length?`${n.occ} ${n.for}: ${n.rows.length} مسجّلين، ${num(total())} دينار`:'سجّل النقوط وهو بيوصل، اسم ورا اسم';
+ $('ntotal').textContent=num(total());$('ncount').textContent=n.rows.length;
+ $('nrows').innerHTML=[...n.rows].reverse().map(x=>{
+  const old=k.find(p=>same(p,x.name)),a=old?bal(old)+cash().filter(y=>same(y.name,x.name)).reduce((q,y)=>q+y.amt,0):0;
+  const near=old?[]:k.filter(p=>norm(p).includes(norm(x.name)));
+  const note=!old?'اسم جديد':x.kind!=='نقدي'?'موجود بدفترك':a>0?`بيصير عليك ${num(a)}`:a<0?`بيضل إلك ${num(-a)}`:'بتصيروا خالصين';
+  return `<div class="row"><span><b>${esc(x.name)}</b> ${x.kind==='نقدي'?num(x.amt)+' دينار':esc(x.kind)}</span><button class="txt" data-dn="${x.id}">حذف</button><span class="dim">${note}</span>${near.length===1?`<button class="txt" data-fix="${x.id}" data-to="${esc(near[0])}" style="grid-column:1/-1;justify-self:start">قصدك ${esc(near[0])}؟</button>`:''}</div>`}).join('')||'<p class="none">القائمة فاضية. اكتب أول اسم ومبلغ.</p>';
+ $('nsave').disabled=$('ncopy').disabled=!n.rows.length}
+let cur='';
+function person(n){cur=n;const b=bal(n),es=db.entries.filter(e=>same(e.name,n)).sort((a,b)=>b.year-a.year),ev=db.events.filter(e=>same(e.name,n)&&days(e.date)>=0);
+ $('pb').innerHTML=`<div><h2 id="pn">${esc(n)}</h2><p class="big">${lab(b)}${b?' <span class="dim">دينار</span>':''}</p></div>
+ ${ev.map(e=>`<div class="head"><span>${esc(e.occ)} ${esc(e.for)}، ${when(days(e.date))}</span><button class="txt" data-dv="${e.id}">حذف المناسبة</button></div>`).join('')}
+ ${ev.length&&b>0?`<div class="calc"><b>قديش أنقّط؟</b><div class="chips">${[b,b+10,b+20].map((v,i)=>`<button data-calc="${v}" aria-pressed="${!i}">${num(v)}</button>`).join('')}</div><p id="cres" aria-live="polite">إذا نقّطت ${num(b)} بتصيروا خالصين.</p></div>`:''}
+ <div>${es.map(e=>`<div class="row"><span>${e.dir==='in'?'نقّطك':'نقّطته'} <b>${e.kind==='نقدي'?num(e.amt)+' دينار':esc(e.kind+(e.amt?': '+e.amt:''))}</b></span><button class="txt" data-de="${e.id}">حذف</button><span class="dim">${esc(e.occ)} ${esc(e.for)}، ${esc(e.year)}</span></div>`).join('')||'<p class="none">ما في واجبات مسجّلة معه.</p>'}</div>
+ <div class="two"><button class="go" data-repay>${b>0?'سجّل إنك رديت':'سجّل واجب'}</button><button data-close>إغلاق</button></div>`;
+ if(!$('person').open)$('person').showModal()}
+let mode='entry';
+$('focc').innerHTML='<option value="">اختار</option>'+OCC.map(o=>`<option>${o}</option>`).join('');
+function form(m,v={},sub=''){mode=m;const E=m==='entry';
+ $('ft').textContent=E?'راجِع وأكّد':'مناسبة جاية';$('fs').textContent=sub;$('err').textContent='';
+ for(const k of['name','dir','amt','occ','year','for','date'])$('f'+k).value=v[k]??'';$('fkind').value=v.kind||'نقدي';
+ $('dirBox').hidden=$('yBox').hidden=!E;$('amtBox').style.display=E?'':'none';$('dBox').hidden=E;
+ kind();const x=norm(v.name||''),c=E&&x?people().filter(n=>norm(n)!==x&&norm(n).includes(x)):[];
+ $('hint').hidden=!(c.length===1&&!people().some(n=>same(n,x)));$('hint').textContent=c[0]?`قصدك ${c[0]}؟`:'';$('hint').dataset.n=c[0]||'';
+ mark(!!sub);$('form').showModal()}
+const need=()=>mode==='entry'?['name','dir','occ','year',...($('fkind').value==='نقدي'?['amt']:[])]:['name','occ','date'];
+const mark=on=>{for(const k of['name','dir','amt','occ','year','date'])$('f'+k).parentElement.classList.toggle('miss',on&&need().includes(k)&&!$('f'+k).value.trim())};
+const kind=()=>{$('la').textContent=$('fkind').value==='نقدي'?'المبلغ بالدينار':'الوصف'};
+let tm;function toast(s,undo){$('toast').firstElementChild.textContent=s;$('toast').lastElementChild.hidden=!undo;$('toast').lastElementChild.onclick=()=>{db=JSON.parse(undo);save();$('toast').hidden=true;if($('person').open)person(cur)};setTimeout(()=>(document.querySelector('dialog[open]')||document.body).append($('toast')));$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,6000)}
+const change=(msg,f)=>{const old=JSON.stringify(db);f();save();toast(msg,old)};
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{if(d.contains($('toast')))document.body.append($('toast'))});
+$('fkind').onchange=()=>{kind();mark(true)};
+$('hint').onclick=()=>{$('fname').value=$('hint').dataset.n;$('hint').hidden=true};
+$('ef').oninput=()=>{if($('err').textContent)mark(true)};
+$('ef').onsubmit=e=>{e.preventDefault();const g=k=>$('f'+k).value.trim();mark(true);
+ if(need().some(k=>!g(k)))return $('err').textContent='كمّل الخانات الناقصة.';
+ const known=people().find(n=>same(n,g('name')))||g('name');
+ if(mode==='entry'){const cash=$('fkind').value==='نقدي',a=cash?+digits(g('amt')):g('amt'),y=digits(g('year'));
+  if(cash&&!(a>0))return $('err').textContent='المبلغ لازم يكون رقم أكبر من صفر.';
+  if(!/^\d{4}$/.test(y)||+y<1950||+y>Y)return $('err').textContent='اكتب السنة بأربع أرقام، مثل '+Y+'.';
+  change('انحفظ بدفتر '+known,()=>db.entries.push({id:uid(),name:known,dir:g('dir'),amt:a,kind:$('fkind').value,occ:g('occ'),year:y,for:g('for')}));$('say').value=''}
+ else{if(days(g('date'))<0)return $('err').textContent='اختار تاريخ اليوم أو بعده.';
+  change('انضافت المناسبة',()=>db.events.push({id:uid(),name:known,occ:g('occ'),for:g('for'),date:g('date')}))}
+ $('form').close();person(known)};
+$('read').onclick=()=>{const s=$('say').value.trim();if(!s){$('say').focus();return toast('اكتب جملة أول، أو كبّس «جرّب مثال».')}form('entry',parse(s),'«'+s+'»')};
+const EX=['أبو سامي الخطيب نقّط 50 بعرس محمد السنة الماضية','نقّطت رامي حداد خمسة وعشرين بمولود ابنه سنة 2025','أم عمر النجار نقّطت 20 بتخرج سارة'];let xi=0;
+$('try').onclick=()=>{$('say').value=EX[xi++%EX.length]};
+$('manual').onclick=()=>form('entry');$('addEv').onclick=()=>form('event');$('q').oninput=draw;
+$('nocc').innerHTML=OCC.map(o=>`<option>${o}</option>`).join('');
+$('openNight').onclick=()=>{$('nocc').value=db.night.occ;$('nfor').value=db.night.for;$('nerr').textContent='';$('night').showModal();$('nline').focus()};
+$('nocc').onchange=()=>{db.night.occ=$('nocc').value;save()};$('nfor').oninput=()=>{db.night.for=$('nfor').value;save()};
+$('nf').onsubmit=e=>{e.preventDefault();const x=parse($('nline').value);
+ if(!x.name||(x.kind==='نقدي'&&!(x.amt>0)))return $('nerr').textContent='اكتب الاسم والمبلغ، مثل: أبو خالد العمري 40';
+ $('nerr').textContent='';db.night.rows.push({id:uid(),name:people().find(p=>same(p,x.name))||x.name,amt:x.amt,kind:x.kind});save();$('nline').value='';$('nline').focus()};
+$('nsave').onclick=()=>{const n=db.night,c=n.rows.length;$('night').close();change(`انتقل ${c} للدفتر`,()=>{for(const x of n.rows)db.entries.push({id:uid(),name:x.name,dir:'in',amt:x.amt,kind:x.kind,occ:n.occ,for:n.for,year:String(Y)});db.night=fresh()})};
+$('ncopy').onclick=async()=>{const n=db.night,t=[`${n.occ} ${n.for}`,...n.rows.map(x=>`${x.name}: ${x.kind==='نقدي'?num(x.amt)+' دينار':x.kind}`),`المجموع: ${num(total())} دينار`].join('\n');try{await navigator.clipboard.writeText(t);toast('انتسخ الكشف')}catch{toast('ما قدرنا ننسخ من هذا المتصفح')}};
+$('reset').onclick=()=>change('رجعت البيانات التجريبية',()=>db=seed());
+$('wipe').onclick=()=>change('انمسح كل شي',()=>db={entries:[],events:[],night:fresh()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if('close'in d)b.closest('dialog').close();
+ else if(d.p)person(d.p);
+ else if(d.de){change('انحذف',()=>db.entries=db.entries.filter(x=>x.id!==d.de));$('person').close()}
+ else if(d.dv){change('انحذفت المناسبة',()=>db.events=db.events.filter(x=>x.id!==d.dv));$('person').close()}
+ else if(d.dn)change('انحذف',()=>db.night.rows=db.night.rows.filter(x=>x.id!==d.dn));
+ else if(d.fix){db.night.rows.find(x=>x.id===d.fix).name=d.to;save()}
+ else if(d.calc){const v=+d.calc,a=Math.round((v-bal(cur))*1000)/1000;for(const c of b.parentElement.children)c.setAttribute('aria-pressed',c===b);$('cres').textContent=a?`إذا نقّطت ${num(v)} بيصير إلك ${num(a)}.`:`إذا نقّطت ${num(v)} بتصيروا خالصين.`}
+ else if('repay'in d){const x=bal(cur),ev=db.events.find(v=>same(v.name,cur)&&days(v.date)>=0);$('person').close();form('entry',{name:cur,dir:x>0?'out':'',amt:x>0?(+document.querySelector('[data-calc][aria-pressed=true]')?.dataset.calc||x):'',occ:ev?.occ,for:ev?.for,year:String(Y)})}});
+draw();
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({say:$('say').value}));hot?.ready?.(d=>{if(d?.say)$('say').value=d.say});
+window.__parse=parse;
+}
+</script></body></html>
